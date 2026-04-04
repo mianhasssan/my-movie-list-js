@@ -70,30 +70,146 @@ const movies = [
   },
 ];
 
+let currentMovies = [...movies];
+let activeFilter = "all";
+
 //~VIDEO 1 ── Arrays & Objects
 // We'll define the movies array, explore objects, and
 //~ render cards to the page using a for...of loop + map.
 
-function starsFromRating(rating) {
-  return "★".repeat(rating) + "☆".repeat(5 - rating);
+// function starsFromRating(rating) {
+//   return "★".repeat(rating) + "☆".repeat(5 - rating);
+// }
+
+const starsFromRating = (rating) => "★".repeat(rating) + "☆".repeat(5 - rating);
+
+function genreClass(genre) {
+  const mapGenre = {
+    action: "genre-action",
+    drama: "genre-drama",
+    comedy: "genre-comedy",
+    scifi: "genre-scifi",
+    thriller: "genre-thriller",
+    animation: "genre-animation",
+  };
+
+  return mapGenre[genre] || "genre-default";
 }
 
+// !  CHAPTER 2 APPLIED
+
 function buildCard(movie) {
+  const { id, title, year, genre, rating, watched } = movie;
+
   const card = document.createElement("div");
   card.className = "movie-card";
 
   card.innerHTML = `
-  <span class='genre-tag ${movie.genre}'>${movie.genre.toUpperCase()}</span>
-  <h3>${movie.title}</h3>
-  <p class='year'>${movie.year}</p>
-  <span class='stars'>${starsFromRating(movie.rating)}</span>
+  <span class="genre-tag ${genreClass(genre)}">${genre}</span>
+  <h3>${title}</h3>
+  <p class='year'>${year}</p>
+  <span class='stars'>${starsFromRating(rating)}</span>
   <div class='card-footer'>
-    <span class='watched-badge ${movie.watched ? "watched" : "not-watched"}'>
-      ${movie.watched ? "WATCHED" : "UNWATCHED"}
+    <span class='watched-badge ${watched ? "watched" : "not-watched"}'>
+      ${watched ? "WATCHED" : "UNWATCHED"}
     </span>
+    <button class="delete-btn" onclick="deleteMovie(${id})">Remove</button>
   </div>
 `;
   return card;
+}
+
+function buildAddForm() {
+  const form = document.createElement("div");
+  form.className = "add-form";
+
+  form.innerHTML = `
+   <h2>➕ Add a Movie</h2>
+   <div class = "form-group" style>
+      <label>☳ Title</label>
+      <input type = "text" id="input-title" placeholder="Movie Title"/>
+   </div>
+   
+    <div class="form-group" style="max-width:90px">
+    <label>📅 Year</label>
+    <input id="input-year" type="number" placeholder="2024" min="1900" max="2099"/>
+  </div>
+
+  <div class="form-group" style="max-width:130px">
+    <label>♫ Genre</label>
+    <select id="input-genre">
+      <option value="action">Action</option>
+      <option value="drama">Drama</option>
+      <option value="comedy">Comedy</option>
+      <option value="scifi">Sci-Fi</option>
+      <option value="thriller">Thriller</option>
+      <option value="animation">Animation</option>
+    </select>
+  </div>
+ 
+  <div class="form-group" style="max-width:80px">
+    <label>⭐ Rating</label>
+    <select id="input-rating">
+      <option value="5">★★★★★</option>
+      <option value="4">★★★★★</option>
+      <option value="3">★★★☆☆</option>
+      <option value="2">★★☆☆☆</option>
+    </select>
+  </div>
+  <button class="add-btn" onclick = "handleAdd()">Add Movie</button>
+
+  `;
+  return form;
+}
+
+function addMovie(title, year, genre, rating) {
+  const newMovie = {
+    id: Date.now(),
+    title,
+    year: Number(year),
+    genre,
+    rating: Number(rating),
+    watched: false,
+  };
+
+  currentMovies = [...currentMovies, newMovie];
+  applyFilterAndRender();
+}
+
+function handleAdd() {
+  const title = document.getElementById("input-title").value.trim();
+  const year =
+    document.getElementById("input-year").value || new Date().getFullYear();
+  const genre = document.getElementById("input-genre").value;
+  const rating = document.getElementById("input-rating").value;
+
+  if (!title) {
+    alert("Please enter a movie title!");
+    return;
+  }
+  addMovie(title, year, genre, rating);
+  document.getElementById("input-title").value = "";
+}
+
+function deleteMovie(id) {
+  currentMovies = currentMovies.filter((movies) => movies.id !== id);
+  applyFilterAndRender();
+}
+
+function applyFilterAndRender() {
+  let filtered;
+
+  if (activeFilter === "all") {
+    filtered = currentMovies;
+  } else if (activeFilter === "watched") {
+    filtered = currentMovies.filter((movie) => movie.watched);
+  } else if (activeFilter === "unwatched") {
+    filtered = currentMovies.filter((movie) => !movie.watched);
+  } else {
+    filtered = currentMovies.filter((movies) => movies.genre === activeFilter);
+  }
+
+  renderMovies(filtered);
 }
 
 function renderMovies(movieList) {
@@ -103,17 +219,29 @@ function renderMovies(movieList) {
   const grid = document.createElement("div");
   grid.className = "movie-grid";
 
-  for (const movie of movieList) {
-    const card = buildCard(movie);
-    grid.appendChild(card);
-  }
+  const header = document.createElement("div");
+  header.className = "app-header";
+  header.innerHTML = `
+    <h1>🎬 My Movie List</h1>
+    <p>${movieList.length} movies in your collection</p>
+  `;
+  app.appendChild(header);
 
-  
+  const statsBar = document.createElement("div");
+  statsBar.className = "stats-bar";
+  statsBar.id = "stats-bar";
+  app.appendChild(statsBar);
+
+  const form = buildAddForm();
+  app.appendChild(form);
+
+  const cards = movieList.map((movie) => buildCard(movie));
+  cards.forEach((card) => grid.appendChild(card));
 
   app.appendChild(grid);
 }
 
-renderMovies(movies);
+applyFilterAndRender();
 // VIDEO 2 ── Destructuring, Spread & Immutability
 // We'll refactor using destructuring, add/delete movies
 // without ever mutating the original array.
@@ -121,3 +249,5 @@ renderMovies(movies);
 // VIDEO 3 ── map / filter / reduce
 // We'll build genre filters, a watchlist toggle,
 // and a live stats bar.
+
+// ! ________________________________________________________________________________________________________________________________________________
